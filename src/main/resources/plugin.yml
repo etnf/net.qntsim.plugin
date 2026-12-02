@@ -1,0 +1,19 @@
+name: qntsim
+version: '${version}'
+main: net.qntsim.plugin.QntsimPlugin
+api-version: '26.3'
+description: qntsim server plugin
+depend: [packetevents]
+libraries:
+  - org.mariadb.jdbc:mariadb-java-client:4.0.0
+permissions:
+  qntsim.help:          { default: true }
+  qntsim.date:          { default: true }
+  qntsim.infobar:       { default: true }
+  qntsim.admin:
+    default: op
+    children:
+      qntsim.admin.date: true
+      qntsim.admin.status: true
+      qntsim.admin.infobar: true
+      qntsim.admin.reload: true

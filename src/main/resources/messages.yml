@@ -1,0 +1,13 @@
+# qntsim info bar messages (_docs/plugin/infobar.md). Shown in order, then from the top again.
+# text: MiniMessage with placeholders. color: pink blue red green yellow purple white.
+# style: progress notched_6 notched_10 notched_12 notched_20. duration: seconds (>= 1).
+# progress: full empty countdown day month season year until:<season>
+# Apply changes with /qntsim infobar reload.
+messages:
+  - text: "<gray>Today is <white><date>"
+    color: white
+    style: progress
+    duration: 5
+    progress: full
+  - text: "<aqua><days_until:winter></aqua> days until winter"
+    progress: until:winter

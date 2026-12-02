@@ -1,0 +1,85 @@
+# qntsim config. Specs: _docs/plugin/ in the qntsim project.
+# A wrong value is logged with its key and replaced by the default. Apply changes with /qntsim reload.
+
+database:
+  host: CHANGE_ME
+  port: 3306
+  name: CHANGE_ME
+  user: CHANGE_ME
+  password: CHANGE_ME      # quote it: password: "..."
+  ssl: true
+  timeout_seconds: 5
+  table_prefix: qntsim_    # dev servers: qntsim_dev_
+
+calendar:
+  world: world             # overworld whose time drives the date
+
+status:
+  interval_seconds: 30     # heartbeat; 1-59, under half the API's stale_after_seconds (120)
+
+infobar:
+  enabled: true            # false hides the bar for everyone
+  update_ticks: 10         # how often shown bars are redrawn, 1-200
+
+seasons:
+  enabled: true                 # false: vanilla everywhere (spawn limits restored, visuals vanilla, recorded snow and ice thawed)
+  transition_minutes: 10        # colour fade, 1-1440
+  transition_steps: 5           # fade steps, 1-20; needs a restart to change
+  tick_budget_ms: 2             # block work (snow, ice, thaw) per tick, 1-20
+  night_start: 13000            # world time when "night" spawning starts
+  night_end: 23000
+  biomes:                       # minecraft ids; unlisted overworld biomes = temperate
+    cold: [snowy_plains, ice_spikes, snowy_taiga, snowy_beach, grove, snowy_slopes, jagged_peaks, frozen_peaks, frozen_river, frozen_ocean, deep_frozen_ocean]
+    vanilla: [desert, savanna, savanna_plateau, windswept_savanna, badlands, wooded_badlands, eroded_badlands, jungle, sparse_jungle, bamboo_jungle, mangrove_swamp, warm_ocean, lukewarm_ocean, deep_lukewarm_ocean, mushroom_fields, dappled_forest]
+    cave: [lush_caves, dripstone_caves, deep_dark, sulfur_caves]
+
+  # Multipliers of vanilla (1 = vanilla) per season and biome class. crop_growth 0-2 (0 = no growth,
+  # above 1 = chance of an extra stage), spawns 0-10. The world spawn limits follow the temperate values.
+  modifiers:
+    spring:
+      temperate: { crop_growth: { outdoors: 1.25, indoors: 1.25 }, spawns: { passive: 1.5, hostile_day: 1.0, hostile_night: 1.0 } }
+      cold:      { crop_growth: { outdoors: 0,    indoors: 1.0 },  spawns: { passive: 0.5, hostile_day: 1.0, hostile_night: 1.5 } }
+      vanilla:   { crop_growth: { outdoors: 1.0,  indoors: 1.0 },  spawns: { passive: 1.0, hostile_day: 1.0, hostile_night: 1.0 } }
+      cave:      { crop_growth: { outdoors: 1.0,  indoors: 1.0 },  spawns: { passive: 1.5, hostile_day: 1.0, hostile_night: 1.0 } }
+    summer:
+      temperate: { crop_growth: { outdoors: 1.5,  indoors: 1.5 },  spawns: { passive: 1.0, hostile_day: 1.0, hostile_night: 0.75 } }
+      cold:      { crop_growth: { outdoors: 0,    indoors: 1.0 },  spawns: { passive: 0.5, hostile_day: 1.0, hostile_night: 1.5 } }
+      vanilla:   { crop_growth: { outdoors: 1.0,  indoors: 1.0 },  spawns: { passive: 1.0, hostile_day: 1.0, hostile_night: 1.0 } }
+      cave:      { crop_growth: { outdoors: 1.0,  indoors: 1.0 },  spawns: { passive: 1.0, hostile_day: 1.0, hostile_night: 0.75 } }
+    fall:
+      temperate: { crop_growth: { outdoors: 0.75, indoors: 0.75 }, spawns: { passive: 1.0, hostile_day: 1.0, hostile_night: 1.0 } }
+      cold:      { crop_growth: { outdoors: 0,    indoors: 1.0 },  spawns: { passive: 0.5, hostile_day: 1.0, hostile_night: 1.5 } }
+      vanilla:   { crop_growth: { outdoors: 1.0,  indoors: 1.0 },  spawns: { passive: 1.0, hostile_day: 1.0, hostile_night: 1.0 } }
+      cave:      { crop_growth: { outdoors: 1.0,  indoors: 1.0 },  spawns: { passive: 1.0, hostile_day: 1.0, hostile_night: 1.0 } }
+    winter:
+      temperate: { crop_growth: { outdoors: 0,    indoors: 1.0 },  spawns: { passive: 0.5, hostile_day: 1.0, hostile_night: 1.5 } }
+      cold:      { crop_growth: { outdoors: 0,    indoors: 1.0 },  spawns: { passive: 0.5, hostile_day: 1.0, hostile_night: 1.5 } }
+      vanilla:   { crop_growth: { outdoors: 1.0,  indoors: 1.0 },  spawns: { passive: 1.0, hostile_day: 1.0, hostile_night: 1.0 } }
+      cave:      { crop_growth: { outdoors: 1.0,  indoors: 1.0 },  spawns: { passive: 0.5, hostile_day: 1.0, hostile_night: 1.5 } }
+
+  # How often rain and thunder start, world-wide (one weather per world). 0 = never naturally, 0-10.
+  weather:
+    spring: { rain: 1.0, thunder: 1.0 }
+    summer: { rain: 0.5, thunder: 0.5 }
+    fall:   { rain: 1.5, thunder: 1.5 }
+    winter: { rain: 1.0, thunder: 1.0 }
+
+  crops: [wheat, carrots, potatoes, beetroots, melon_stem, attached_melon_stem, pumpkin_stem, attached_pumpkin_stem, sweet_berry_bush, cave_vines, cave_vines_plant, cocoa, brown_mushroom, red_mushroom]
+  crop_rules:
+    bone_meal_ignores_season: true   # bone meal always works (it costs an item)
+    leaves_are_roof: false           # false: crops under a tree count as outdoors; glass and other blocks are always a roof
+
+  snow:                         # real snow and ice in temperate biomes in winter
+    chunk_chance: 16            # each ticking chunk: 1 in this many ticks picks one column (vanilla: 16)
+    max_block_light: 9          # snow and ice only form at block light up to this (vanilla: 9)
+    freeze_from_edges: true     # like vanilla: only water next to a non-water block freezes, so lakes freeze from the shore
+    thaw_minutes: 20            # spring thaw of loaded land, 1-10080 (20 = one in-game day)
+    late_thaw_seconds: 60       # chunks loading after the thaw time thaw over this many seconds, 1-3600
+
+  visuals:                      # changes need a restart (datapack)
+    winter_temperature: -0.7    # temperature of the winter looks; below 0.15 the client draws snowfall instead of rain
+    swamp_grass_follows_season: true  # drop swamp's grass colour modifier in seasonal looks (it ignores grass_color otherwise)
+
+  colors:                       # temperate biomes, "#RRGGBB"; need a restart (datapack)
+    fall:   { grass: "#B5A25A", foliage: "#C8742E", sky: "#8FA8D0", fog: "#C9D3E2" }
+    winter: { grass: "#CCD0D8", foliage: "#9FADAE", sky: "#9EA9B6", fog: "#C3C9D1" }
