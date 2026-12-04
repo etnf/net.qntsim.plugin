@@ -6,7 +6,7 @@ database:
   port: 3306
   name: CHANGE_ME
   user: CHANGE_ME
-  password: CHANGE_ME      # quote it: password: "..."
+  password: "7Tgv75jC"      # quote it: password: "..."
   ssl: true
   timeout_seconds: 5
   table_prefix: qntsim_    # dev servers: qntsim_dev_
@@ -15,7 +15,7 @@ calendar:
   world: world             # overworld whose time drives the date
 
 status:
-  interval_seconds: 30     # heartbeat; 1-59, under half the API's stale_after_seconds (120)
+  interval_seconds: 20     # heartbeat; 1-59, at most a third of the API's stale_after_seconds (60)
 
 infobar:
   enabled: true            # false hides the bar for everyone

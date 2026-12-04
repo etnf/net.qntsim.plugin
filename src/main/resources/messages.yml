@@ -2,6 +2,7 @@
 # text: MiniMessage with placeholders. color: pink blue red green yellow purple white.
 # style: progress notched_6 notched_10 notched_12 notched_20. duration: seconds (>= 1).
 # progress: full empty countdown day month season year until:<season>
+# seasons: optional, the seasons the message is shown in, e.g. [winter]; left out = all year.
 # Apply changes with /qntsim infobar reload.
 messages:
   - text: "<gray>Today is <white><date>"
@@ -11,3 +12,7 @@ messages:
     progress: full
   - text: "<aqua><days_until:winter></aqua> days until winter"
     progress: until:winter
+    seasons: [spring, summer, fall]
+  - text: "<aqua><days_until:spring></aqua> days until spring"
+    progress: until:spring
+    seasons: [winter]

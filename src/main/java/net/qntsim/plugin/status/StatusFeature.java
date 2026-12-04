@@ -16,6 +16,7 @@ import net.qntsim.plugin.Service;
 import net.qntsim.plugin.calendar.Calendar;
 import net.qntsim.plugin.db.Database;
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.scheduler.BukkitTask;
 
 /** Keeps the status row up to date (_docs/plugin/status.md). */
@@ -72,6 +73,9 @@ public final class StatusFeature implements Feature {
     private BukkitTask task;
     private Snapshot lastHandedOff;
     private long lastHandedOffAt;
+    /** The default clock's total and the world's game time at the last check, to notice time jumps; -1 = none yet. */
+    private long prevClock = -1;
+    private long prevGameTime;
     /** The newest snapshot not yet written; a newer one replaces it instead of queueing. */
     private final AtomicReference<Snapshot> pending = new AtomicReference<>();
     // Written on the database thread, read by the command on the main thread.
@@ -105,6 +109,7 @@ public final class StatusFeature implements Feature {
         tableReady = false;
         failing = false;
         lastHandedOff = null;
+        prevClock = -1;
         lastError = null;
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::check, 0, 20);
     }
@@ -131,8 +136,9 @@ public final class StatusFeature implements Feature {
             return;
         }
         Snapshot now = Snapshot.capture("online", calendar);
+        boolean jumped = clockJumped(now.timeProgresses());
         long ms = System.currentTimeMillis();
-        if (!now.sameAs(lastHandedOff) || ms - lastHandedOffAt >= intervalSeconds * 1000L) {
+        if (jumped || !now.sameAs(lastHandedOff) || ms - lastHandedOffAt >= intervalSeconds * 1000L) {
             lastHandedOff = now;
             lastHandedOffAt = ms;
             if (pending.getAndSet(now) == null) {
@@ -152,6 +158,25 @@ public final class StatusFeature implements Feature {
                 });
             }
         }
+    }
+
+    /**
+     * Whether the clock moved differently from the game ticks since the last check (/time set, /time add, sleeping),
+     * so the website's extrapolated clock is wrong until the next write. Game time ignores time commands and stops
+     * with the ticks (lag, /tick freeze), so neither looks like a jump. A changed clock rate may count once.
+     */
+    private boolean clockJumped(boolean progresses) {
+        World w = calendar.world();
+        long clock = w.getFullTime();
+        long game = w.getGameTime();
+        boolean jumped = false;
+        if (prevClock >= 0) {
+            double expected = progresses ? (game - prevGameTime) * (double) w.getClockRate(w.getDefaultClock()) : 0;
+            jumped = Math.abs(clock - prevClock - expected) > 1; // fractional clock rates round by up to 1 tick
+        }
+        prevClock = clock;
+        prevGameTime = game;
+        return jumped;
     }
 
     /** Database thread. Creates the table before the first write. */

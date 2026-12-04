@@ -134,14 +134,36 @@ public final class InfobarFeature implements Feature, Listener {
 
     private void update() {
         long now = System.currentTimeMillis();
+        Season season = currentSeason();
+        int online = Players.visibleCount(); // once per redraw, not once per player
         for (Player p : Bukkit.getOnlinePlayers()) {
-            update(p, now);
+            update(p, now, season, online);
         }
     }
 
     private void update(Player p, long now) {
+        update(p, now, currentSeason(), Players.visibleCount());
+    }
+
+    /** The season that picks the messages; null while the calendar isn't running. */
+    private Season currentSeason() {
+        return calendar.isRunning() ? calendar.date().season() : null;
+    }
+
+    /** The first message shown in {@code season} after {@code index} (wrapping, ending at {@code index}); -1 if none. */
+    private int nextShown(int index, Season season) {
+        for (int i = 1; i <= messages.size(); i++) {
+            int j = (index + i) % messages.size();
+            if (messages.get(j).shownIn(season)) {
+                return j;
+            }
+        }
+        return -1;
+    }
+
+    private void update(Player p, long now, Season season, int online) {
         Cycle c = cycles.get(p.getUniqueId());
-        boolean show = barEnabled && !messages.isEmpty() && wantsBar(p);
+        boolean show = barEnabled && !messages.isEmpty() && wantsBar(p) && nextShown(0, season) >= 0;
         if (!show) {
             if (c != null && c.visible) {
                 p.hideBossBar(c.bar);
@@ -158,16 +180,20 @@ public final class InfobarFeature implements Feature, Listener {
             c.index = 0;
             c.shownSince = now;
         }
+        if (!messages.get(c.index).shownIn(season)) { // new cycle, or the season changed: next message of this season
+            c.index = nextShown(c.index, season);
+            c.shownSince = now;
+        }
         while (now - c.shownSince >= messages.get(c.index).durationSeconds() * 1000L) {
             c.shownSince += messages.get(c.index).durationSeconds() * 1000L;
-            c.index = (c.index + 1) % messages.size();
+            c.index = nextShown(c.index, season);
             if (now - c.shownSince > 60_000) { // long pause (lag, hidden bar): don't replay every message
                 c.shownSince = now;
             }
         }
         Message m = messages.get(c.index);
         double elapsed = (now - c.shownSince) / 1000.0;
-        c.bar.name(MiniMessage.miniMessage().deserialize(m.text(), placeholders(p)));
+        c.bar.name(MiniMessage.miniMessage().deserialize(m.text(), placeholders(p, online)));
         c.bar.progress((float) Math.max(0, Math.min(1, progress(m, elapsed))));
         c.bar.color(m.color());
         c.bar.overlay(m.style());
@@ -191,22 +217,22 @@ public final class InfobarFeature implements Feature, Listener {
         };
     }
 
-    /** Empty on the first day after the season ended, full on its 1st, then drains during the season. */
+    /** Full when the season has just ended, runs out until its 1st (empty), then fills up again during the season. */
     private double untilProgress(Season target) {
         CalendarDate d = calendar.date();
         double frac = calendar.dayProgress();
         if (d.season() == target) {
-            return 1 - (d.dayOfSeason() + frac) / CalendarDate.DAYS_PER_SEASON;
+            return (d.dayOfSeason() + frac) / CalendarDate.DAYS_PER_SEASON;
         }
         int seasonEnd = (target.ordinal() + 1) * CalendarDate.DAYS_PER_SEASON;
         int daysSinceEnd = Math.floorMod(d.dayOfYear() - seasonEnd, CalendarDate.DAYS_PER_YEAR);
-        return (daysSinceEnd + frac) / (CalendarDate.DAYS_PER_YEAR - CalendarDate.DAYS_PER_SEASON);
+        return 1 - (daysSinceEnd + frac) / (CalendarDate.DAYS_PER_YEAR - CalendarDate.DAYS_PER_SEASON);
     }
 
-    private TagResolver placeholders(Player p) {
+    private TagResolver placeholders(Player p, int online) {
         TagResolver.Builder b = TagResolver.builder()
                 .resolver(Placeholder.unparsed("player", p.getName()))
-                .resolver(Placeholder.unparsed("online", String.valueOf(Players.visibleCount())))
+                .resolver(Placeholder.unparsed("online", String.valueOf(online)))
                 .resolver(Placeholder.unparsed("max_players", String.valueOf(Bukkit.getMaxPlayers())));
         if (!calendar.isRunning()) {
             for (String key : List.of("date", "day", "day_number", "month", "stage", "season", "year", "epoch", "time",

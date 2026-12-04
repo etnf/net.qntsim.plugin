@@ -2,9 +2,12 @@ package net.qntsim.plugin.infobar;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Logger;
 import net.kyori.adventure.bossbar.BossBar;
 import net.qntsim.plugin.calendar.Season;
@@ -67,7 +70,28 @@ final class MessageLoader {
                 default -> throw new IllegalArgumentException("unknown progress: " + p);
             };
         }
-        return new Message(text, color, style, duration, progress, until);
+        return new Message(text, color, style, duration, progress, until, seasons(m));
+    }
+
+    /** Optional {@code seasons}: one season or a list of them. Missing = every season. */
+    private static Set<Season> seasons(Map<?, ?> m) {
+        if (!m.containsKey("seasons")) {
+            return Set.of();
+        }
+        Object v = m.get("seasons");
+        List<?> names = v instanceof List<?> list ? list : List.of(String.valueOf(v));
+        if (names.isEmpty()) {
+            throw new IllegalArgumentException("seasons is empty (leave it out to show the message all year)");
+        }
+        EnumSet<Season> out = EnumSet.noneOf(Season.class);
+        for (Object name : names) {
+            Season s = Season.byId(String.valueOf(name));
+            if (s == null) {
+                throw new IllegalArgumentException("unknown season in seasons: " + name);
+            }
+            out.add(s);
+        }
+        return Collections.unmodifiableSet(out);
     }
 
     private static <E extends Enum<E>> E named(Class<E> type, Map<?, ?> m, String key, String def) {
